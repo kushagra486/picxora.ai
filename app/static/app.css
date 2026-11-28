@@ -1,0 +1,31 @@
+:root{--bg:#0f1020;--card:#191a33;--line:#2e2f55;--text:#ececf6;--mute:#a4a5c4;--acc:#ffd166}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI","Nirmala UI",system-ui,sans-serif;display:flex;min-height:100vh}
+aside{width:215px;background:#14152b;border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;gap:10px;align-items:center}.brand img{width:30px;height:30px}
+nav{display:flex;flex-direction:column;gap:4px}nav button{background:none;border:0;color:var(--mute);text-align:left;padding:9px 12px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:var(--card);color:var(--text);box-shadow:inset 3px 0 var(--acc)}
+main{flex:1;padding:26px 32px;max-width:1100px;min-width:0}
+h1{font-size:24px;margin-bottom:4px}h2{font-size:17px;margin-bottom:10px}.sub{color:var(--mute);margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+label{display:block;color:var(--mute);font-size:13px;margin:8px 0 4px}
+input,textarea,select{width:100%;background:#0f1020;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit}
+textarea{min-height:80px;resize:vertical}textarea.code{min-height:320px;font:13px/1.45 Consolas,monospace}
+button.btn,#install{background:var(--acc);color:#1a1400;border:0;border-radius:8px;padding:9px 16px;font:600 14px inherit;font-family:inherit;cursor:pointer;margin:10px 8px 0 0}
+button.btn.alt{background:transparent;color:var(--text);border:1px solid var(--line)}button.btn.rec{background:#ff5d6c;color:#fff}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:150px}
+.files{display:flex;flex-wrap:wrap;gap:8px}.files button{background:#0f1020;color:var(--text);border:1px solid var(--line);border-radius:20px;padding:6px 13px;cursor:pointer;font:13px inherit}
+.files button.on{border-color:var(--acc);color:var(--acc)}
+.doc h3,.doc h4,.doc h5{margin:16px 0 6px}.doc p{margin:6px 0}.doc ul{margin:6px 0 6px 22px}.doc pre{white-space:pre-wrap;background:#0f1020;padding:12px;border-radius:8px;overflow-x:auto}
+.doc table{border-collapse:collapse;display:block;overflow-x:auto;margin:10px 0}.doc td,.doc th{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.doc a{color:var(--acc)}
+.job{border:1px solid var(--line);border-left:4px solid var(--acc);background:var(--card);border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:14px}
+.job.done{border-left-color:#38d39f}.job.failed{border-left-color:#ff5d6c}.job pre{white-space:pre-wrap;font-size:12px;color:var(--mute);max-height:220px;overflow:auto}
+.warn{background:#4a2b12;border:1px solid #b9722f;border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.scene{border-top:1px solid var(--line);padding:12px 0}.scene audio{display:block;margin-top:8px;max-width:100%}
+video{max-width:100%;max-height:70vh;border-radius:10px;background:#000;display:block}
+.barrow{display:grid;grid-template-columns:minmax(120px,280px) 1fr 80px;gap:10px;align-items:center;margin:5px 0;font-size:13px}
+.barrow span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track{background:#0f1020;border-radius:5px;height:14px}.fill{background:var(--acc);height:100%;border-radius:5px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}.stats div{background:#0f1020;border-radius:10px;padding:10px 16px}.stats b{display:block;font-size:20px}
+@media(max-width:720px){body{display:block}aside{position:static;width:auto;height:auto}nav{flex-direction:row;flex-wrap:wrap}main{padding:16px}}

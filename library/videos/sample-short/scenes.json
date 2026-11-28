@@ -1,0 +1,5 @@
+{"title":"Sample short","format":"short","scenes":[
+{"layout":"title","kicker":"SAMPLE","heading":"Ek idea se video tak","body":"Claude likhta hai, aap bolte ho","narration":"Ek idea se poora video kaise banta hai? Chalo dekhte hain.","seconds":4},
+{"layout":"bullets","heading":"Teen simple steps","bullets":["Claude script aur scenes likhta hai","Aap apni awaaz record karte ho","Laptop video render karta hai"],"narration":"Pehle script, phir aapki awaaz, aur phir render.","seconds":5},
+{"layout":"art","heading":"कहानी भी बन सकती है","svg":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><circle cx='310' cy='70' r='40' fill='#ffd166'/><path d='M0 260 L110 110 L200 230 L270 150 L400 260 Z' fill='#7b6cf6'/><rect y='258' width='400' height='42' fill='#2ec4b6'/></svg>","narration":"हर एपिसोड में एक नया मोड़।","seconds":4},
+{"layout":"stat","stat":"3","heading":"steps, ek jagah","body":"Aaj apna pehla video banao","narration":"Aaj hi apna pehla video banao.","seconds":3}]}

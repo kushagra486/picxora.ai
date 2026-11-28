@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;font-family:"Segoe UI","Nirmala UI","Noto Sans","Noto Sans Devanagari",sans-serif}
+#stage{position:relative;width:100vw;height:100vh;color:var(--text);background:linear-gradient(155deg,var(--bg),var(--bg2));--u:min(1vw,1.35vh)}
+.blob{position:absolute;border-radius:50%;background:var(--accent);opacity:.10;width:calc(var(--u)*70);height:calc(var(--u)*70)}
+#b1{right:calc(var(--u)*-25);top:calc(var(--u)*-20)}#b2{left:calc(var(--u)*-35);bottom:calc(var(--u)*-30)}
+#content{position:absolute;left:7vw;right:7vw;top:8vh;bottom:23vh;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*3);overflow:hidden}
+.kicker{color:var(--accent);font-weight:700;letter-spacing:.08em;font-size:calc(var(--u)*3.6)}
+h1{font-size:calc(var(--u)*8);line-height:1.15;overflow-wrap:anywhere}
+.body{font-size:calc(var(--u)*4.2);line-height:1.4;opacity:.9}
+.stat{font-size:calc(var(--u)*19);font-weight:800;color:var(--accent);line-height:1}
+.item{font-size:calc(var(--u)*4.4);background:rgba(255,255,255,.10);border-left:calc(var(--u)*1.2) solid var(--accent);padding:calc(var(--u)*2.4);border-radius:calc(var(--u)*1.6)}
+.who{display:block;color:var(--accent);font-weight:700;font-size:.75em}
+.quote h1{font-style:italic;border-left:calc(var(--u)*1.5) solid var(--accent);padding-left:calc(var(--u)*4)}
+.art img{width:100%;min-height:0;flex:1;object-fit:contain}
+#caption{position:absolute;left:7vw;right:7vw;bottom:9vh;text-align:center}
+#caption span{display:inline-block;font-size:calc(var(--u)*4);font-weight:700;line-height:1.4;background:rgba(0,0,0,.62);color:#fff;padding:calc(var(--u)*1.2) calc(var(--u)*2.4);border-radius:calc(var(--u)*1.5)}
+#bar{position:absolute;left:0;bottom:0;height:1vh;background:var(--accent)}
+</style></head><body><div id="stage"><div class="blob" id="b1"></div><div class="blob" id="b2"></div><div id="content"></div><div id="caption"></div><div id="bar"></div></div>
+<script>
+// All text is inserted with textContent. SVG is shown through <img>, so it cannot run scripts.
+let parts=[];
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+function build(s,theme,progress){
+  const st=document.getElementById('stage');for(const k in theme)st.style.setProperty('--'+k,theme[k]);
+  document.getElementById('bar').style.width=(progress*100)+'%';
+  const c=document.getElementById('content');c.className=s.layout;c.replaceChildren();parts=[];
+  const add=e=>{c.appendChild(e);parts.push(e);return e};
+  if(s.kicker)add(el('div','kicker',s.kicker));
+  if(s.layout==='stat'&&s.stat)add(el('div','stat',s.stat));
+  if(s.heading)add(el('h1','',s.heading));
+  if(s.layout==='art'&&s.svg){const i=add(el('img'));i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.svg)}
+  (s.bullets||[]).slice(0,4).forEach(b=>add(el('div','item',String(b))));
+  (s.lines||[]).slice(0,4).forEach(l=>{const d=add(el('div','item'));d.appendChild(el('span','who',l.who));d.appendChild(document.createTextNode(l.text||''))});
+  if(s.body)add(el('div','body',s.body));
+  // shrink content that would not fit
+  let z=1;while(c.scrollHeight>c.clientHeight+2&&z>0.45){z-=0.05;st.style.setProperty('--u',`calc(min(1vw,1.35vh)*${z})`)}
+  if(z===1)st.style.removeProperty('--u');
+  return Promise.all([...c.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+}
+function resetScale(){document.getElementById('stage').style.removeProperty('--u')}
+function seek(t,cap){
+  parts.forEach((e,i)=>{const p=Math.min(1,Math.max(0,(t-i*0.18)/0.5)),q=1-Math.pow(1-p,3);e.style.opacity=q;e.style.transform=`translateY(${(1-q)*40}px)`});
+  const box=document.getElementById('caption');box.replaceChildren();if(cap)box.appendChild(el('span','',cap));
+}
+</script></body></html>
