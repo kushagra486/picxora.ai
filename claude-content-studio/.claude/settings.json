@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "blockReadsOutsideWorkingDirectories": true,
+    "deny": [
+      "Bash",
+      "Edit(/app/**)",
+      "Edit(/renderer/**)",
+      "Edit(/.claude/**)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/*.bat)",
+      "Edit(/*.ps1)",
+      "Edit(/requirements.txt)",
+      "Edit(/requirements-voice.txt)"
+    ]
+  }
+}
