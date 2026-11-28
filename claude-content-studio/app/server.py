@@ -5,6 +5,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+import tts
+
 ROOT = Path(__file__).resolve().parent.parent
 LIB, DATA, STATIC = ROOT / "library", ROOT / "data", ROOT / "app" / "static"
 PORT = int(os.environ.get("STUDIO_PORT", "8765"))
@@ -17,7 +19,7 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": 
          ".json": "application/json", ".webm": "audio/webm", ".wav": "audio/wav",
          ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".ogg": "audio/ogg"}
 
-jobs, work = {}, {"ai": queue.Queue(), "render": queue.Queue()}
+jobs, work = {}, {"ai": queue.Queue(), "render": queue.Queue(), "voice": queue.Queue()}
 
 
 def slug(text, fallback="item"):
@@ -140,12 +142,40 @@ def run_render(job):
         raise RuntimeError("Render failed. See details.")
 
 
+def profile():
+    return json.loads((DATA / "profile.json").read_text(encoding="utf-8-sig"))
+
+
+def run_voice(job):
+    if not tts.available():
+        raise RuntimeError("Generated voice is not installed. Run setup-voice.bat, then restart the studio.")
+    d, n = ROOT / job["folder"], job["scene"]
+    if busy(job["folder"]):
+        raise RuntimeError("Wait for the render to finish")
+    scenes = check_scenes(d / "scenes.json")["scenes"]
+    if n > len(scenes):
+        raise RuntimeError("This scene no longer exists")
+    p = profile()
+    voice = tts.pick_voice(p)
+    text = tts.text_for(scenes[n - 1], voice)
+    job["log"] = f"Voice {voice}: {text[:300]}"
+    (d / "audio").mkdir(exist_ok=True)
+    out = d / "audio" / f"scene-{n:02d}.wav"
+    tts.synth(text, voice, tts.pick_speed(p), out)
+    for e in AUDIO_EXT:  # the new file replaces any earlier recording
+        if e != ".wav":
+            (d / "audio" / f"scene-{n:02d}{e}").unlink(missing_ok=True)
+
+
+RUNNERS = {"ai": run_claude, "render": run_render, "voice": run_voice}
+
+
 def worker(kind):
     while True:
         job = work[kind].get()
         job["status"] = "running"
         try:
-            (run_claude if kind == "ai" else run_render)(job)
+            RUNNERS[kind](job)
             job["status"] = "done"
         except subprocess.TimeoutExpired:
             job.update(status="failed", error="Timed out after 45 minutes")
@@ -163,8 +193,8 @@ def add_job(queue_name, **fields):
     return job
 
 
-def busy(folder):
-    return any(j["kind"] == "render" and j.get("folder") == folder and j["status"] in ("queued", "running")
+def busy(folder, kind="render"):
+    return any(j["kind"] == kind and j.get("folder") == folder and j["status"] in ("queued", "running")
                for j in jobs.values())
 
 
@@ -265,7 +295,8 @@ def video_info(name):
                 break
     out = d / "output" / "video.mp4"
     return {"name": name, "raw": raw, "error": error, "audio": audio,
-            "scenes": [{"narration": s.get("narration", ""), "heading": s.get("heading", "")} for s in scenes],
+            "scenes": [{"narration": s.get("narration", ""), "heading": s.get("heading", ""),
+                        "voice": s.get("voice", "")} for s in scenes],
             "output": f"videos/{name}/output/video.mp4" if out.exists() else "",
             "version": out.stat().st_mtime_ns if out.exists() else 0,
             "music": any((d / f"music{e}").exists() for e in AUDIO_EXT)}
@@ -277,6 +308,8 @@ def save_scenes(name, raw):
         raise ValueError("Video not found")
     if busy(f"library/videos/{name}"):
         raise ValueError("Wait for the render to finish")
+    if busy(f"library/videos/{name}", "voice"):
+        raise ValueError("Wait for the voice to finish")
     old = (d / "scenes.json").read_text(encoding="utf-8-sig")
     tmp = d / "scenes.tmp.json"
     tmp.write_text(raw, encoding="utf-8")
@@ -292,7 +325,7 @@ def save_scenes(name, raw):
     except Exception:
         return
     for n, s in enumerate(a, 1):
-        if n > len(b) or b[n - 1].get("narration", "") != s.get("narration", ""):
+        if n > len(b) or any(b[n - 1].get(k, "") != s.get(k, "") for k in ("narration", "voice")):
             for ext in AUDIO_EXT:
                 f = d / "audio" / f"scene-{n:02d}{ext}"
                 if f.exists():
@@ -370,8 +403,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise FileNotFoundError
                 return self.send_media(p)
             if u.path == "/api/state":
-                profile = json.loads((DATA / "profile.json").read_text(encoding="utf-8-sig"))
-                return self.send({"profile": profile, "library": listing(), "jobs": list(jobs.values())[-15:],
+                return self.send({"profile": profile(), "voice": tts.available(), "voices": tts.VOICES, "library": listing(), "jobs": list(jobs.values())[-15:],
                                   "claude": bool(os.environ.get("CLAUDE_BIN") or shutil.which("claude")),
                                   "today": dt.date.today().isoformat()})
             if u.path == "/api/file":
@@ -411,6 +443,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Unsupported or empty audio file (use webm, wav, mp3, m4a or ogg)")
                 if busy(f"library/videos/{d.name}"):
                     raise ValueError("Wait for the render to finish")
+                if busy(f"library/videos/{d.name}", "voice"):
+                    raise ValueError("Wait for the voice to finish")
                 if q.get("scene") == "music":
                     base = d / "music"
                 else:
@@ -441,12 +475,26 @@ class Handler(BaseHTTPRequestHandler):
                 d = video_dir(f.get("name"))
                 check_scenes(d / "scenes.json")
                 folder = f"library/videos/{d.name}"
+                if busy(folder, "voice"):
+                    raise ValueError("Wait for the voice to finish")
                 return self.send(add_job("render", kind="render", folder=folder, target=folder + "/output/video.mp4"))
+            if u.path == "/api/voice":
+                d = video_dir(f.get("name"))
+                scenes = check_scenes(d / "scenes.json")["scenes"]
+                n = int(f.get("scene", 0))
+                if not 1 <= n <= len(scenes):
+                    raise ValueError("Bad scene number")
+                folder = f"library/videos/{d.name}"
+                if busy(folder):
+                    raise ValueError("Wait for the render to finish")
+                tts.text_for(scenes[n - 1], tts.pick_voice(profile()))  # fail now, not in the queue
+                return self.send(add_job("voice", kind="voice", folder=folder, scene=n,
+                                         target=f"{folder}/audio/scene-{n:02d}.wav"))
             if u.path == "/api/scenes":
                 save_scenes(f.get("name"), str(f.get("raw", "")))
                 return self.send({"ok": True})
             if u.path == "/api/profile":
-                keys = ("channel_name", "niche", "language", "audience", "tone")
+                keys = ("channel_name", "niche", "language", "audience", "tone", "voice", "voice_speed")
                 DATA.mkdir(exist_ok=True)
                 (DATA / "profile.json").write_text(
                     json.dumps({k: str(f.get(k, ""))[:300] for k in keys}, indent=2, ensure_ascii=False), encoding="utf-8")

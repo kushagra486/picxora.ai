@@ -59,7 +59,7 @@ const views={
   const src=select('src',[['','No source file'],...sources.map(s=>[s,s])]);if(window.pending){if(!sources.includes(window.pending))src.append(h('option',{value:window.pending},window.pending));src.value=window.pending;window.pending=''}
   const editor=h('div',{id:'editor'}),list=h('div',{class:'files'},L.videos.map(v=>h('button',{class:v===videoName?'on':'',onclick:()=>{videoName=v;draw()}},v)));
   if(videoName)loadVideo(editor);
-  return[head('Videos','Animated videos with your own voice. 1) Create scenes  2) Record  3) Render.'),
+  return[head('Videos','Animated videos with your voice or a generated voice. 1) Create scenes  2) Add voice  3) Render.'),
    card('1. Create scenes',field('Topic (optional if you pick a source)',area('t')),field('Source script',src),h('div',{class:'row'},field('Format',select('f',formats)),field('Target length',input('len','e.g. 45 seconds or 8 minutes'))),button('Write scenes with Claude',()=>task({kind:'video',text:$('#t').value,source:$('#src').value,format:$('#f').value,length:$('#len').value}))),
    card('Your videos',L.videos.length?list:h('p',{class:'sub'},'No videos yet.')),editor]},
  Analytics(){const L=S.library;if(!L.csv.includes(csvPath))csvPath=L.csv[0]||'';
@@ -72,7 +72,13 @@ const views={
    card('Claude analysis',field('Question (optional)',input('q','Which hooks worked best?')),button('Analyse my data',async()=>{if(!S.library.csv.length)throw Error('Import or add some data first');await task({kind:'analyze',text:$('#q').value})})),
    docs('reports',L.reports,'No reports yet.')]},
  Settings(){const p=S.profile;const make=(k,label)=>field(label,h('input',{id:'p_'+k,value:p[k]||''}));
-  return[head('Channel profile','Claude reads this before every task.'),card(null,make('channel_name','Channel name'),make('niche','Niche'),make('language','Language (Hinglish, Hindi or English)'),make('audience','Audience'),make('tone','Tone'),button('Save',async()=>{await api('/api/profile',Object.fromEntries(['channel_name','niche','language','audience','tone'].map(k=>[k,$('#p_'+k).value])));await refresh();alert('Saved')}))]}
+  const keys=['channel_name','niche','language','audience','tone','voice','voice_speed'];
+  const voice=select('p_voice',[['','Auto (Hindi female for Hindi/Hinglish, US female for English)'],...Object.entries(S.voices)]);voice.value=p.voice||'';
+  const speed=h('input',{id:'p_voice_speed',type:'number',min:'0.6',max:'1.5',step:'0.05',value:p.voice_speed||'1.0'});
+  return[head('Channel profile','Claude reads this before every task.'),card(null,make('channel_name','Channel name'),make('niche','Niche'),make('language','Language (Hinglish, Hindi or English)'),make('audience','Audience'),make('tone','Tone'),
+   h('h2',{style:'margin-top:18px'},'Generated voice'),h('p',{class:'sub'},S.voice?'Kokoro voice is installed. It runs on this PC; the first use loads the model and is slower.':'Not installed. To use it, close the studio and double-click setup-voice.bat.'),
+   h('div',{class:'row'},field('Voice',voice),field('Speed (1.0 = normal)',speed)),
+   button('Save',async()=>{await api('/api/profile',Object.fromEntries(keys.map(k=>[k,$('#p_'+k).value])));await refresh();alert('Saved')}))]}
 };
 function head(t,s){return h('div',{},h('h1',{},t),h('p',{class:'sub'},s))}
 
@@ -85,13 +91,22 @@ async function loadVideo(box){const name=videoName;let v;try{v=await api('/api/v
       const stream=await navigator.mediaDevices.getUserMedia({audio:true});const media=new MediaRecorder(stream,{mimeType:'audio/webm'}),parts=[];
       media.ondataavailable=e=>parts.push(e.data);media.onstop=guard(async()=>{stream.getTracks().forEach(t=>t.stop());recorder=null;await upload(n,new Blob(parts,{type:'audio/webm'}),'.webm')});
       recorder={media,button:b};media.start();b.textContent='Stop recording';b.classList.add('rec')},'alt');return b};
+  const speak=(n)=>button('Generate voice',async()=>{
+      if(!S.voice)throw Error('Generated voice is not installed yet. Close the studio, double-click setup-voice.bat, then start the studio again.');
+      if(recorder)throw Error('Stop the recording first');
+      if(v.audio[n]&&!confirm(`Replace the audio of scene ${n} with a generated voice?`))return;
+      await api('/api/voice',{name,scene:n});await refresh()},'alt');
+  const missing=v.scenes.map((_,i)=>i+1).filter(n=>!v.audio[n]);
+  const speakAll=missing.length?button(`Generate voice for ${missing.length} scene${missing.length>1?'s':''} without audio`,async()=>{
+      if(!S.voice)throw Error('Generated voice is not installed yet. Close the studio, double-click setup-voice.bat, then start the studio again.');
+      for(const n of missing)await api('/api/voice',{name,scene:n});await refresh()},'alt'):null;
   const done=Object.keys(v.audio).length;
-  box.append(card('2. Record your voice',h('p',{class:'sub'},`${done} of ${v.scenes.length} scenes recorded. Scenes without audio render silent.`),
-    v.scenes.map((s,i)=>h('div',{class:'scene'},h('b',{},`Scene ${i+1}: ${s.heading}`),h('p',{},s.narration||'(no narration)'),v.audio[i+1]?h('audio',{controls:true,preload:'none',src:`/media/${v.audio[i+1]}?v=${Date.now()}`}):null,record(i+1),picker(i+1))),
+  box.append(card('2. Voice',h('p',{class:'sub'},`${done} of ${v.scenes.length} scenes have audio. Scenes without audio render silent. Record your own voice, or use Generate voice (a synthetic voice made on this PC; choose it in Settings).`),speakAll,
+    v.scenes.map((s,i)=>h('div',{class:'scene'},h('b',{},`Scene ${i+1}: ${s.heading}`),h('p',{},s.narration||'(no narration)'),s.voice?h('p',{class:'sub',style:'margin:0'},'Voice line: '+s.voice):null,v.audio[i+1]?h('audio',{controls:true,preload:'none',src:`/media/${v.audio[i+1]}?v=${Date.now()}`}):null,record(i+1),speak(i+1),picker(i+1))),
     h('label',{},`Background music, optional${v.music?' (added)':''}. Use only music you have the right to use.`),picker('music')),
    card('3. Render',v.error?h('div',{class:'warn'},v.error):null,button('Render video',async()=>{if(recorder)throw Error('Stop the recording first');await api('/api/render',{name});await refresh()}),
     v.output?[h('video',{controls:true,src:`/media/${v.output}?v=${v.version}`}),h('p',{},h('a',{class:'btn alt',href:`/media/${v.output}`,download:name+'.mp4',style:'color:var(--acc)'},'Download MP4'),' ',h('a',{href:`/media/videos/${name}/output/captions.srt`,download:name+'.srt',style:'color:var(--acc)'},'Download captions (.srt)'))]:null),
-   card('Edit scenes (advanced)',h('p',{class:'sub'},'Changing a narration line sets aside its old recording.'),h('textarea',{id:'raw',class:'code',spellcheck:'false'},v.raw),button('Save changes',async()=>{await api('/api/scenes',{name,raw:$('#raw').value});draw()},'alt')))}
+   card('Edit scenes (advanced)',h('p',{class:'sub'},'Changing a narration or voice line sets aside that scene\'s old audio.'),h('textarea',{id:'raw',class:'code',spellcheck:'false'},v.raw),button('Save changes',async()=>{await api('/api/scenes',{name,raw:$('#raw').value});draw()},'alt')))}
 
 async function loadChart(box){const path=csvPath;let d;try{d=await api('/api/table?path='+encodeURIComponent(path))}catch(e){box.append(e.message);return}
   if(!d.metrics.length){box.append(h('p',{},'No number columns were found in this file.'));return}
@@ -102,15 +117,15 @@ async function loadChart(box){const path=csvPath;let d;try{d=await api('/api/tab
     out.replaceChildren(h('div',{class:'stats'},h('div',{},'Rows with a value',h('b',{},String(n))),rate?null:h('div',{},'Total',h('b',{},fmt(sum))),h('div',{},'Median',h('b',{},fmt(median)))),h('h2',{},'Top 10 by '+m),...items.slice(0,10).map(i=>h('div',{class:'barrow'},h('span',{title:i.label},i.label),h('div',{class:'track'},h('div',{class:'fill',style:`width:${Math.max(0,i.values[m])/max*100}%`})),h('span',{},fmt(i.values[m])))))};
   sel.onchange=paint;box.append(field('Metric',sel),out);paint()}
 
-function drawJobs(){const names={daily:"Today's ideas",niches:'Niche research',pack:'Content pack',series:'Series bible',episode:'Episode',video:'Scene writing',analyze:'Analysis',render:'Video render'};
+function drawJobs(){const names={daily:"Today's ideas",niches:'Niche research',pack:'Content pack',series:'Series bible',episode:'Episode',video:'Scene writing',analyze:'Analysis',render:'Video render',voice:'Voice'};
   const shown=S.jobs.filter(j=>j.status!=='done').slice(-4);
   const openIds=new Set([...document.querySelectorAll('#jobs details[open]')].map(d=>d.dataset.id));
-  $('#jobs').replaceChildren(...shown.map(j=>h('div',{class:'job '+j.status},`${names[j.kind]||j.kind}: ${j.status}${j.error?' - '+j.error:''}`,j.log?h('details',{'data-id':j.id,open:openIds.has(j.id)},h('summary',{},'Details'),h('pre',{},j.log)):null)))}
+  $('#jobs').replaceChildren(...shown.map(j=>h('div',{class:'job '+j.status},`${names[j.kind]||j.kind}${j.scene?' (scene '+j.scene+')':''}: ${j.status}${j.error?' - '+j.error:''}`,j.log?h('details',{'data-id':j.id,open:openIds.has(j.id)},h('summary',{},'Details'),h('pre',{},j.log)):null)))}
 function draw(){if(recorder)return;$('#view').replaceChildren(...views[tab]().filter(Boolean))}
 function go(t){if(recorder){alert('Stop the recording first');return}tab=t;[...$('#nav').children].forEach(b=>b.classList.toggle('on',b.textContent===t));draw()}
 async function refresh(redraw){S=await api('/api/state');let finished=false;
   for(const j of S.jobs){if(booted&&j.status==='done'&&seen[j.id]!=='done'){finished=true;
-      const p=j.target.replace('library/','');if(j.kind==='video')videoName=p.split('/')[1];else if(j.kind!=='render')open_[{pack:'packs',analyze:'reports',episode:'series'}[j.kind]||j.kind]=p}
+      const p=j.target.replace('library/','');if(j.kind==='video')videoName=p.split('/')[1];else if(j.kind!=='render'&&j.kind!=='voice')open_[{pack:'packs',analyze:'reports',episode:'series'}[j.kind]||j.kind]=p}
     seen[j.id]=j.status}
   booted=true;$('#warn').hidden=S.claude;$('#warn').textContent='Claude Code was not found on this computer. Install it, sign in, then restart the studio.';
   drawJobs();if(redraw||finished)draw()}

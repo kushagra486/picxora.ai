@@ -35,7 +35,7 @@ def load(path):
         sec = s.get("seconds", 5)
         if not isinstance(sec, (int, float)) or not 1 <= sec <= 120:
             raise ValueError(f"scene {n}: seconds must be a number from 1 to 120")
-        for key in ("kicker", "heading", "body", "stat", "narration", "svg"):
+        for key in ("kicker", "heading", "body", "stat", "narration", "voice", "svg"):
             if not isinstance(s.get(key, ""), str):
                 raise ValueError(f"scene {n}: {key} must be text")
         if len(s.get("svg", "")) > 80_000:

@@ -20,26 +20,42 @@ stories, video scenes and analytics reports, and renders animated videos on your
 
 ### Make a video
 1. Videos > type a topic or pick a script > **Write scenes with Claude**.
-2. Record each scene in the app (or upload audio). A recording sets that scene's length.
+2. Give each scene a voice: **Record** it in the app, upload audio, or click **Generate voice**
+   (optional, see below). The audio sets that scene's length.
 3. **Render video**, then download the MP4 and the .srt captions.
 4. Watch it fully before posting. You upload to YouTube and Instagram yourself.
 
 For long videos, try 3-5 minutes first. Rendering time grows with length.
 Manual command: `.venv\Scripts\python.exe renderer\render.py library\videos\<name>`
 
+### Generated voice (optional)
+The studio can speak the narration with **Kokoro**, a free open voice model (Apache-2.0) that
+runs on your PC. It is a synthetic voice, not your voice and not a copy of anyone.
+1. Close the studio, double-click `setup-voice.bat` (one-time download of about 1.5 GB;
+   needs Python 3.10-3.12).
+2. Settings > **Generated voice**: pick a voice (4 Hindi, several English) and speed.
+3. Videos > a scene > **Generate voice**, or generate all scenes without audio at once.
+
+Hindi voices read Devanagari only. For Hinglish channels Claude writes a Devanagari
+**voice line** for each scene (shown under the narration); captions stay in Hinglish.
+Listen before posting, and follow each platform's rules on AI-generated content.
+
 ## Use it from the Claude Code terminal
 Run `claude` inside this folder, then: `/niches`, `/daily`, `/pack`, `/series`, `/episode`,
 `/video`, `/analyze`. In the terminal, tell Claude where to save the result.
 
 ## What it does not do
-- No AI-generated realistic footage, and no AI voice. Videos are animated graphics plus your voice.
+- No AI-generated realistic footage and no voice cloning. Videos are animated graphics plus
+  your recorded voice or the optional local Kokoro voice.
 - It does not log in to YouTube or Instagram, auto-post, or pull live statistics.
   You export CSV files or type the numbers.
 - It does not guarantee views, trends or earnings.
 
 ## What is not Claude
 Python, Playwright, a browser and ffmpeg are free tools on your PC that run the app and turn
-scenes into video. They are not AI services. Claude is the only AI.
+scenes into video. They are not AI services. The optional Kokoro voice is a free AI model that
+runs on your PC (downloaded once from Hugging Face); your text is not sent anywhere for it.
+Claude is the only AI service.
 
 ## Cost and privacy
 - No other paid service is needed. Every Claude task uses your Claude plan or API limits.

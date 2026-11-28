@@ -9,7 +9,8 @@
       "Edit(/CLAUDE.md)",
       "Edit(/*.bat)",
       "Edit(/*.ps1)",
-      "Edit(/requirements.txt)"
+      "Edit(/requirements.txt)",
+      "Edit(/requirements-voice.txt)"
     ]
   }
 }

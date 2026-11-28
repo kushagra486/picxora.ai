@@ -25,6 +25,11 @@ Output must be strict JSON (no comments, no trailing commas).
 - `svg`: allowed on `art` only. Must include `xmlns="http://www.w3.org/2000/svg"` and a
   viewBox. Self-contained: no scripts, external links, images or web fonts. Under 60 KB.
 - `narration`: what is spoken. It also becomes the on-screen captions and the .srt file.
+- `voice` (optional): the same words for the generated voice. Hindi voices only read
+  Devanagari, so when narration is Hinglish (Roman script), write `voice` in Devanagari with
+  the exact same meaning and words; write English words as they sound (वीडियो, मिनट,
+  सब्सक्राइब). Keep numbers as words if they should be spoken (पाँच). Not needed when the
+  narration is already Devanagari or English.
 - `seconds`: planned length (2-60). A longer voice recording stretches the scene.
 - Keep headings under 70 characters (short) or 90 (long). No emoji in headings.
 
